@@ -2,653 +2,194 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>生命禮儀曆法助手</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.js"></script>
+    <title>簡易人資會計結算與Excel匯出系統</title>
+    <!-- 引入 SheetJS 用於前端匯出 Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap');
-        body {
-            font-family: 'Noto Serif TC', serif;
-            background-color: #f4f1ea;
-            color: #2d2a26;
-            line-height: 1.6;
-        }
-        .card {
-            background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            border: 1px solid #e5e1d8;
-            padding: 1.5rem;
-            height: 100%;
-        }
-        .section-header {
-            border-bottom: 2px solid #8b4513;
-            padding-bottom: 0.5rem;
-            margin-bottom: 1.25rem;
-            display: flex;
-            align-items: center;
-        }
-        .section-header h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #8b4513;
-        }
-        .mode-btn {
-            padding: 4px 12px;
-            font-size: 0.75rem;
-            border-radius: 20px;
-            border: 1px solid #e5e1d8;
-            background: #f9f8f6;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .mode-btn.active {
-            background: #8b4513;
-            color: white;
-            border-color: #8b4513;
-        }
-        .ancestor-plate {
-            background: #fffcf5;
-            border: 3px double #d4af37;
-            position: relative;
-            padding: 2rem 1rem;
-            margin-top: 1.5rem;
-            min-height: 100px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .ancestor-plate::before {
-            content: "建議牌位書寫格式";
-            position: absolute;
-            top: -12px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #d4af37;
-            color: white;
-            padding: 2px 15px;
-            font-size: 0.75rem;
-            border-radius: 50px;
-            white-space: nowrap;
-        }
-        select, input {
-            border: 1px solid #d1d5db;
-            padding: 0.5rem;
-            border-radius: 6px;
-            width: 100%;
-            font-size: 0.95rem;
-            background-color: #fff;
-            font-family: 'Noto Serif TC', serif;
-        }
-        .label-text {
-            font-weight: 700;
-            font-size: 0.8rem;
-            color: #6b7280;
-            margin-bottom: 0.3rem;
-            display: block;
-        }
-        .direction-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.6rem;
-            border-radius: 8px;
-            margin-bottom: 0.4rem;
-            border: 1px solid transparent;
-            transition: all 0.3s ease;
-        }
-        .dir-best { background: #fef3c7; border-color: #f59e0b; color: #92400e; } 
-        .dir-lucky { background: #dcfce7; border-color: #22c55e; color: #166534; } 
-        .dir-small-lucky { background: #e0f2fe; border-color: #38bdf8; color: #075985; } 
-        .dir-bad { background: #fee2e2; border-color: #ef4444; color: #991b1b; } 
-        .dir-normal { background: #f9f8f6; border-color: #e5e1d8; color: #57534e; } 
-        
-        .status-tag { font-size: 0.7rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; }
-        
-        .el-wood { background: #065f46; color: white; }
-        .el-fire { background: #991b1b; color: white; }
-        .el-earth { background: #78350f; color: white; }
-        .el-metal { background: #4b5563; color: white; }
-        .el-water { background: #1e3a8a; color: white; }
-
-        .divider {
-            border-top: 1px dashed #d1d5db;
-            margin: 1.5rem 0;
-            position: relative;
-        }
-        .divider::after {
-            content: attr(data-text);
-            position: absolute;
-            top: -10px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: white;
-            padding: 0 10px;
-            font-size: 0.7rem;
-            color: #9ca3af;
-            white-space: nowrap;
-        }
-
-        .zodiac-tag {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: #fff;
-            border: 2px solid #8b4513;
-            padding: 4px 16px;
-            border-radius: 30px;
-            color: #8b4513;
-            font-weight: 700;
-            font-size: 1rem;
-            margin-top: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .zodiac-icon {
-            font-size: 1.4rem;
-            margin-right: 6px;
-            display: inline-block;
-            vertical-align: middle;
-        }
-
-        .info-block {
-            padding: 0.75rem;
-            border-radius: 8px;
-            background: #fbfaf8;
-            border: 1px solid #f0ede6;
-        }
-        .info-label {
-            display: inline-block;
-            width: 70px;
-            font-weight: 700;
-            color: #8b4513;
-            font-size: 0.75rem;
-        }
-        .info-value {
-            color: #4b5563;
-            font-size: 0.75rem;
-        }
-        
-        .note-block {
-            background-color: #f9f9f9;
-            border: 1px solid #eee;
-            border-radius: 8px;
-            padding: 10px;
-            margin-top: 8px;
-        }
-        .note-title {
-            font-size: 11px;
-            font-weight: bold;
-            color: #444;
-            margin-bottom: 5px;
-            display: block;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 2px;
-        }
-        .note-grid {
-            display: grid;
-            grid-template-cols: 1fr 1fr;
-            gap: 4px;
-        }
-        .note-item {
-            font-size: 10px;
-            color: #666;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        /* 空亡區塊專用樣式 */
-        .void-block {
-            background-color: #fff1f2;
-            border: 1px solid #fecaca;
-            border-radius: 8px;
-            padding: 10px;
-        }
-        .void-badge {
-            background: #be123c;
-            color: white;
-            font-size: 10px;
-            padding: 1px 6px;
-            border-radius: 4px;
-            margin-right: 5px;
-        }
+        body { font-family: "Microsoft JhengHei", sans-serif; margin: 20px; background-color: #f8f9fa; color: #333; }
+        h2, h3 { color: #2c3e50; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; }
+        th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: center; font-size: 14px; }
+        th { background-color: #366092; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        input[type="text"], input[type="number"] { width: 90%; padding: 4px; text-align: right; border: 1px solid #ccc; border-radius: 4px; }
+        input.text-left { text-align: left; }
+        button { background-color: #28a745; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #218838; }
+        .btn-add { background-color: #007bff; margin-bottom: 10px; padding: 6px 12px; font-size: 14px; }
+        .btn-add:hover { background-color: #0056b3; }
+        .btn-del { background-color: #dc3545; padding: 4px 8px; font-size: 12px; }
+        .btn-del:hover { background-color: #c82333; }
     </style>
 </head>
-<body class="p-4 md:p-8">
-    <div class="max-w-7xl mx-auto">
-        <!-- 頂部標題與導覽 -->
-        <header class="text-center mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-amber-900 mb-2 tracking-widest">生命禮儀曆法助手</h1>
-            <div class="flex flex-wrap justify-center gap-2 md:gap-4 text-stone-500 font-bold text-sm">
-                <span>國農曆查詢</span>
-                <span class="text-stone-300">·</span>
-                <span>祭祀期日</span>
-                <span class="text-stone-300">·</span>
-                <span>塔位方位鑑定</span>
-                <span class="text-stone-300">·</span>
-                <span>歷史年號</span>
-            </div>
-            <div class="h-0.5 w-full bg-stone-200 mt-6"></div>
-        </header>
+<body>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-            
-            <!-- 1. 國農曆精確查詢 -->
-            <div class="card border-t-4 border-stone-500">
-                <div class="section-header justify-between">
-                    <div class="flex items-center">
-                        <span class="mr-2">📅</span>
-                        <h2>國農曆查詢</h2>
-                    </div>
-                    <div class="flex space-x-1">
-                        <button id="btnSolarMode" class="mode-btn active" onclick="setCalendarMode('solar')">國轉農</button>
-                        <button id="btnLunarMode" class="mode-btn" onclick="setCalendarMode('lunar')">農轉國</button>
-                    </div>
-                </div>
-                <div class="space-y-4">
-                    <div id="solarInputArea" class="space-y-3">
-                        <div><label class="label-text">國曆年份</label><select id="mainSolarYear" onchange="refreshSolarDays('mainSolarYear','mainSolarMonth','mainSolarDay',onSolarInputChange)"></select></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div><label class="label-text">國曆月份</label><select id="mainSolarMonth" onchange="refreshSolarDays('mainSolarYear','mainSolarMonth','mainSolarDay',onSolarInputChange)"></select></div>
-                            <div><label class="label-text">國曆日期</label><select id="mainSolarDay" onchange="onSolarInputChange()"></select></div>
-                        </div>
-                    </div>
-                    <div id="lunarInputArea" class="hidden space-y-3">
-                        <div><label class="label-text">農曆年份</label><select id="inputLunarYear" onchange="refreshLunarDays()"></select></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div><label class="label-text">農曆月份</label><select id="inputLunarMonth" onchange="refreshLunarDays()"></select></div>
-                            <div><label class="label-text">農曆日期</label><select id="inputLunarDay" onchange="onLunarInputChange()"></select></div>
-                        </div>
-                    </div>
-                    <div class="p-5 bg-amber-50 rounded-xl border border-amber-200 text-center shadow-inner">
-                        <div id="resSolarDisplay" class="text-stone-600 font-bold tracking-tight text-sm"></div>
-                        <div id="resLunarDisplay" class="text-2xl md:text-3xl font-bold text-amber-900 my-2 tracking-widest"></div>
-                        <div id="resWeekDisplay" class="flex flex-col items-center">
-                            <span id="resWeekText" class="text-stone-500 font-bold"></span>
-                            <div id="resZodiacTag" class="zodiac-tag"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <h2>人資與會計整合結算系統 (純前端內網版)</h2>
 
-            <!-- 2. 重要祭祀期日 -->
-            <div class="card border-t-4 border-blue-600">
-                <div class="section-header"><span class="mr-2">⚖️</span><h2>重要祭祀期日</h2></div>
-                <div class="space-y-4">
-                    <div class="space-y-3">
-                        <label class="label-text">逝世日期 (國曆)</label>
-                        <div><select id="deathYear" onchange="refreshSolarDays('deathYear','deathMonth','deathDay',updateCeremony)"></select></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <select id="deathMonth" onchange="refreshSolarDays('deathYear','deathMonth','deathDay',updateCeremony)"></select>
-                            <select id="deathDay" onchange="updateCeremony()"></select>
-                        </div>
-                    </div>
-                    <div class="space-y-2 text-sm pt-2">
-                        <div class="flex justify-between p-2 bg-blue-50 rounded"><span>頭七 (作七)</span><span id="c7" class="font-bold text-blue-800">--</span></div>
-                        <div class="flex justify-between p-2 bg-stone-50 rounded"><span>百日 (卒哭)</span><span id="c100" class="font-bold">--</span></div>
-                        <div class="flex justify-between p-2 bg-amber-50 rounded"><span>對年 (小祥)</span><span id="cAnn" class="font-bold">--</span></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. 塔位方位建議 -->
-            <div class="card border-t-4 border-emerald-700">
-                <div class="section-header"><span class="mr-2">🧭</span><h2>塔位方位建議</h2></div>
-                <div class="space-y-4">
-                    <div class="space-y-3">
-                        <label class="label-text">亡者出生日期 (國曆)</label>
-                        <div><select id="bornYear" onchange="refreshSolarDays('bornYear','bornMonth','bornDay',updateTower)"></select></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <select id="bornMonth" onchange="refreshSolarDays('bornYear','bornMonth','bornDay',updateTower)"></select>
-                            <select id="bornDay" onchange="updateTower()"></select>
-                        </div>
-                    </div>
-                    
-                    <div id="sxDisplay" class="hidden">
-                        <div class="flex flex-col items-center mb-4 py-3 bg-gradient-to-b from-emerald-50 to-white rounded-lg border border-emerald-100">
-                            <div class="text-stone-400 text-[10px] mb-1 tracking-[0.2em] font-bold">LIFETIME ELEMENT</div>
-                            <div class="flex items-center space-x-3">
-                                <span id="tSX" class="text-4xl font-bold text-emerald-900">--</span>
-                                <div class="flex flex-col items-start leading-tight">
-                                    <span id="tElTagText" class="text-lg font-bold text-emerald-700">--命</span>
-                                    <span class="text-[10px] text-emerald-600/60 font-bold uppercase tracking-tighter">Attribute</span>
-                                </div>
-                            </div>
-                            <div id="tElTag" class="mt-3 w-16 h-1 rounded-full shadow-sm"></div>
-                        </div>
-
-                        <div class="divider" data-text="生肖方位參考"></div>
-                        <div id="dirList" class="space-y-1"></div>
-                        <div class="mt-2 px-2 py-1 bg-pink-50 text-[10px] text-pink-700 rounded border border-pink-100">
-                            ※ <span id="yearLabel">--</span>年煞方位：<span id="currentYearBad">--</span> (不宜做向)
-                        </div>
-
-                        <div class="note-block">
-                            <span class="note-title">※ 農曆月份 不宜座向：</span>
-                            <div class="note-grid">
-                                <div class="note-item"><span>1、5、9 月</span><span class="font-bold">北方</span></div>
-                                <div class="note-item"><span>2、6、10 月</span><span class="font-bold">西方</span></div>
-                                <div class="note-item"><span>3、7、11 月</span><span class="font-bold">南方</span></div>
-                                <div class="note-item"><span>4、8、12 月</span><span class="font-bold">東方</span></div>
-                            </div>
-                        </div>
-                        
-                        <div class="divider" data-text="五行屬性參考"></div>
-                        <div id="elementDetail" class="space-y-2"></div>
-
-                        <div class="divider" data-text="空亡參考"></div>
-                        <div id="voidDetail" class="space-y-2"></div>
-                    </div>
-                    
-                    <div id="towerPlaceholder" class="text-center text-stone-400 text-sm py-10">
-                        請選擇生日顯示鑑定結果
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. 牌位與歷史年號 -->
-            <div class="card border-t-4 border-amber-700 lg:col-span-1">
-                <div class="section-header"><span class="mr-2">📜</span><h2>牌位與歷史年號</h2></div>
-                <div class="space-y-4">
-                    <div><label class="label-text">西元年份</label><input type="number" id="histYear" value="1890" oninput="updateHistory()"></div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div><label class="label-text">農曆月</label><select id="histMonth" onchange="updateHistory()"></select></div>
-                        <div><label class="label-text">農曆日</label><select id="histDay" onchange="updateHistory()"></select></div>
-                    </div>
-                    <div class="bg-stone-50 p-3 rounded text-xs space-y-1 border border-stone-200">
-                        <div class="flex justify-between"><span>年號轉換</span><span id="histEra" class="font-bold text-red-800">--</span></div>
-                        <div class="flex justify-between"><span>歲次干支</span><span id="histGanzhi" class="font-bold">--</span></div>
-                    </div>
-                    <div class="ancestor-plate">
-                        <div id="histFull" class="text-center text-lg font-bold text-stone-800 tracking-widest">--</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- AI 諮詢區 -->
-            <div class="card bg-stone-800 text-white border-none lg:col-span-2">
-                <h3 class="font-bold mb-3 flex items-center text-amber-400"><span class="mr-2">💡</span> 禾欣 AI 顧問</h3>
-                <div class="flex flex-col md:flex-row gap-4">
-                    <div class="flex-1">
-                        <textarea id="aiPrompt" rows="4" class="w-full text-stone-800 text-sm p-3 rounded" placeholder="例如：請問屬猴的人在 115 年選位有什麼特別要注意的？"></textarea>
-                        <button onclick="askAI()" id="aiBtn" class="w-full mt-3 bg-amber-600 hover:bg-amber-500 py-3 rounded-lg font-bold">送出諮詢</button>
-                    </div>
-                    <div id="aiRes" class="flex-1 p-4 bg-stone-700/50 rounded-lg text-sm hidden overflow-y-auto max-h-[160px]"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 底部頁尾 -->
-        <footer class="mt-12 mb-8 text-center text-stone-400">
-            <div class="h-px w-20 bg-stone-300 mx-auto mb-4"></div>
-            <h2 class="text-xl font-bold text-stone-600 mb-1">禾欣禮儀系統</h2>
-            <p class="text-xs tracking-widest uppercase">版本：禾欣禮儀0117正式第一版</p>
-        </footer>
+    <!-- 員工薪資輸入區 -->
+    <div class="card">
+        <h3>1. 員工薪資與出勤計算明細</h3>
+        <button class="btn-add" onclick="addRow()">+ 新增員工</button>
+        <table id="salaryTable">
+            <thead>
+                <tr>
+                    <th>員工編號</th>
+                    <th>姓名</th>
+                    <th>部門</th>
+                    <th>底薪</th>
+                    <th>加班費</th>
+                    <th>請假扣款</th>
+                    <th>勞保自付</th>
+                    <th>健保自付</th>
+                    <th>應發薪資 (自動)</th>
+                    <th>實發薪資 (自動)</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" class="text-left" value="A001"></td>
+                    <td><input type="text" class="text-left" value="張小明"></td>
+                    <td><input type="text" class="text-left" value="通訊組"></td>
+                    <td><input type="number" value="45000" oninput="calculate()"></td>
+                    <td><input type="number" value="3000" oninput="calculate()"></td>
+                    <td><input type="number" value="0" oninput="calculate()"></td>
+                    <td><input type="number" value="1100" oninput="calculate()"></td>
+                    <td><input type="number" value="800" oninput="calculate()"></td>
+                    <td class="col-gross">0</td>
+                    <td class="col-net">0</td>
+                    <td><button class="btn-del" onclick="removeRow(this)">刪除</button></td>
+                </tr>
+                <tr>
+                    <td><input type="text" class="text-left" value="A002"></td>
+                    <td><input type="text" class="text-left" value="李大華"></td>
+                    <td><input type="text" class="text-left" value="通訊組"></td>
+                    <td><input type="number" value="42000" oninput="calculate()"></td>
+                    <td><input type="number" value="1500" oninput="calculate()"></td>
+                    <td><input type="number" value="500" oninput="calculate()"></td>
+                    <td><input type="number" value="1000" oninput="calculate()"></td>
+                    <td><input type="number" value="750" oninput="calculate()"></td>
+                    <td class="col-gross">0</td>
+                    <td class="col-net">0</td>
+                    <td><button class="btn-del" onclick="removeRow(this)">刪除</button></td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
+    <!-- 會計傳票預覽區 -->
+    <div class="card">
+        <h3>2. 自動生成會計傳票預覽</h3>
+        <table id="journalTable">
+            <thead>
+                <tr>
+                    <th>傳票日期</th>
+                    <th>會計科目</th>
+                    <th>借方金額 (Debit)</th>
+                    <th>貸方金額 (Credit)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- 動態生成 -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 匯出按鈕 -->
+    <button onclick="exportExcel()">匯出完整 Excel 報表</button>
+
     <script>
-        const ZODIAC_ICONS = { 
-            "鼠": "🐀", "牛": "🐂", "虎": "🐅", "兔": "🐇", 
-            "龍": "🐉", "蛇": "🐍", "馬": "🐎", "羊": "🐐", 
-            "猴": "🐒", "雞": "🐓", "狗": "🐕", "豬": "🐖" 
-        };
-        const ZODIAC_DIRECTIONS = {
-            "鼠": { best: "W", smallLucky: "N", lucky: "E", bad: "S" },
-            "牛": { best: "S", smallLucky: "W", lucky: "N", bad: "E" },
-            "虎": { best: "E", smallLucky: "S", lucky: "W", bad: "N" },
-            "兔": { best: "N", smallLucky: "E", lucky: "S", bad: "W" },
-            "龍": { best: "W", smallLucky: "N", lucky: "E", bad: "S" },
-            "蛇": { best: "S", smallLucky: "W", lucky: "N", bad: "E" },
-            "馬": { best: "E", smallLucky: "S", lucky: "W", bad: "N" },
-            "羊": { best: "N", smallLucky: "E", lucky: "S", bad: "W" },
-            "猴": { best: "W", smallLucky: "N", lucky: "E", bad: "S" },
-            "雞": { best: "S", smallLucky: "W", lucky: "N", bad: "E" },
-            "狗": { best: "E", smallLucky: "S", lucky: "W", bad: "N" },
-            "豬": { best: "N", smallLucky: "E", lucky: "S", bad: "W" }
-        };
-        const ELEMENTS = { "虎":"wood", "兔":"wood", "蛇":"fire", "馬":"fire", "牛":"earth", "龍":"earth", "羊":"earth", "狗":"earth", "猴":"metal", "雞":"metal", "鼠":"water", "豬":"water" };
-        const ELEMENT_DATA = {
-            "wood": { name: "木", color: "青、綠色系", directions: "東方、東南方", desc: "仁厚溫和，象徵春生與成長。" },
-            "fire": { name: "火", color: "紅、紫色系", directions: "南方", desc: "熱情禮遇，象徵夏長與輝煌。" },
-            "earth": { name: "土", color: "黃、棕色系", directions: "西南、東北方", desc: "穩重誠信，象徵厚德與包容。" },
-            "metal": { name: "金", color: "白、金色系", directions: "西方、西北方", desc: "剛毅果決，象徵秋收與銳意。" },
-            "water": { name: "水", color: "黑、藍色系", directions: "北方", desc: "靈動睿智，象徵冬藏與潤下。" }
-        };
-        const MAIN_DIRS = [ { id: "W", name: "坐西朝東 (兌)" }, { id: "N", name: "坐北朝南 (坎)" }, { id: "E", name: "坐東朝西 (震)" }, { id: "S", name: "坐南朝北 (離)" } ];
-
-        function toTraditional(text) {
-            return text.replace(/龙/g, '龍').replace(/马/g, '馬').replace(/鸡/g, '雞').replace(/猪/g, '豬').replace(/闰/g, '閏');
-        }
-
+        // 初始化計算
         window.onload = function() {
-            const today = new Date();
-            initSelectors();
-            document.getElementById('mainSolarYear').value = 2000;
-            document.getElementById('mainSolarMonth').value = 1;
-            refreshSolarDays('mainSolarYear','mainSolarMonth','mainSolarDay', () => { document.getElementById('mainSolarDay').value = 1; onSolarInputChange(); });
-            document.getElementById('inputLunarYear').value = 2000;
-            refreshLunarDays(() => { document.getElementById('inputLunarMonth').value = 1; refreshLunarDays(() => { document.getElementById('inputLunarDay').value = 1; onLunarInputChange(); }); });
-            document.getElementById('deathYear').value = today.getFullYear();
-            document.getElementById('deathMonth').value = today.getMonth() + 1;
-            refreshSolarDays('deathYear', 'deathMonth', 'deathDay', () => { document.getElementById('deathDay').value = today.getDate(); updateCeremony(); });
-            document.getElementById('bornYear').value = 1971; 
-            document.getElementById('bornMonth').value = 1;
-            refreshSolarDays('bornYear', 'bornMonth', 'bornDay', () => { document.getElementById('bornDay').value = 1; updateTower(); });
-            updateHistory();
+            calculate();
         };
 
-        function initSelectors() {
-            ['mainSolarYear', 'inputLunarYear', 'deathYear', 'bornYear'].forEach(id => {
-                const s = document.getElementById(id);
-                for(let y=1920; y<=2050; y++) s.add(new Option((y >= 1912) ? `${y}(${y-1911})年` : `${y}年`, y));
+        function addRow() {
+            let table = document.getElementById("salaryTable").getElementsByTagName('tbody')[0];
+            let newRow = table.insertRow();
+            newRow.innerHTML = `
+                <td><input type="text" class="text-left" value="A003"></td>
+                <td><input type="text" class="text-left" value="新員工"></td>
+                <td><input type="text" class="text-left" value="行政部"></td>
+                <td><input type="number" value="38000" oninput="calculate()"></td>
+                <td><input type="number" value="0" oninput="calculate()"></td>
+                <td><input type="number" value="0" oninput="calculate()"></td>
+                <td><input type="number" value="900" oninput="calculate()"></td>
+                <td><input type="number" value="650" oninput="calculate()"></td>
+                <td class="col-gross">0</td>
+                <td class="col-net">0</td>
+                <td><button class="btn-del" onclick="removeRow(this)">刪除</button></td>
+            `;
+            calculate();
+        }
+
+        function removeRow(btn) {
+            let row = btn.parentNode.parentNode;
+            row.parentNode.removeChild(row);
+            calculate();
+        }
+
+        function calculate() {
+            let rows = document.querySelectorAll("#salaryTable tbody tr");
+            let totalGross = 0;
+            let totalNet = 0;
+            let totalLabor = 0;
+            let totalHealth = 0;
+
+            rows.forEach(row => {
+                let inputs = row.querySelectorAll("input");
+                let base = parseFloat(inputs[3].value) || 0;
+                let overtime = parseFloat(inputs[4].value) || 0;
+                let leaveDeduct = parseFloat(inputs[5].value) || 0;
+                let laborIns = parseFloat(inputs[6].value) || 0;
+                let healthIns = parseFloat(inputs[7].value) || 0;
+
+                let gross = base + overtime - leaveDeduct;
+                let net = gross - (laborIns + healthIns);
+
+                row.querySelector(".col-gross").innerText = gross.toLocaleString();
+                row.querySelector(".col-net").innerText = net.toLocaleString();
+
+                totalGross += gross;
+                totalNet += net;
+                totalLabor += laborIns;
+                totalHealth += healthIns;
             });
-            ['mainSolarMonth', 'deathMonth', 'bornMonth'].forEach(id => {
-                const s = document.getElementById(id);
-                for(let m=1; m<=12; m++) s.add(new Option(m + "月", m));
-            });
-            const mNames = ["","正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","臘月"];
-            const dNames = ["","初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
-            const hMonth = document.getElementById('histMonth');
-            for(let i=1; i<=12; i++) hMonth.add(new Option(mNames[i], i));
-            const hDay = document.getElementById('histDay');
-            for(let i=1; i<=30; i++) hDay.add(new Option(dNames[i], i));
+
+            // 更新會計傳票
+            let today = new Date().toISOString().slice(0, 10);
+            let journalBody = document.querySelector("#journalTable tbody");
+            journalBody.innerHTML = `
+                <tr><td>${today}</td><td>6011 薪資支出</td><td>${totalGross.toLocaleString()}</td><td>0</td></tr>
+                <tr><td>${today}</td><td>2171 應付薪資</td><td>0</td><td>${totalNet.toLocaleString()}</td></tr>
+                <tr><td>${today}</td><td>2181 應付代收款-勞保</td><td>0</td><td>${totalLabor.toLocaleString()}</td></tr>
+                <tr><td>${today}</td><td>2182 應付代收款-健保</td><td>0</td><td>${totalHealth.toLocaleString()}</td></tr>
+            `;
         }
 
-        function setCalendarMode(mode) {
-            document.getElementById('solarInputArea').classList.toggle('hidden', mode === 'lunar');
-            document.getElementById('lunarInputArea').classList.toggle('hidden', mode === 'solar');
-            document.getElementById('btnSolarMode').classList.toggle('active', mode === 'solar');
-            document.getElementById('btnLunarMode').classList.toggle('active', mode === 'lunar');
-        }
+        function exportExcel() {
+            // 建立活頁簿
+            let wb = XLSX.utils.book_new();
 
-        function refreshSolarDays(yId, mId, dId, callback) {
-            const y = parseInt(document.getElementById(yId).value);
-            const m = parseInt(document.getElementById(mId).value);
-            const dSel = document.getElementById(dId);
-            if (!dSel) return;
-            const prevD = dSel.value;
-            dSel.innerHTML = "";
-            const daysInMonth = new Date(y, m, 0).getDate();
-            for(let d=1; d<=daysInMonth; d++) dSel.add(new Option(d + "日", d));
-            dSel.value = (prevD && prevD <= daysInMonth) ? prevD : 1;
-            if(callback) callback();
-        }
-
-        function refreshLunarDays(callback) {
-            const year = parseInt(document.getElementById('inputLunarYear').value);
-            const monthSel = document.getElementById('inputLunarMonth');
-            const daySel = document.getElementById('inputLunarDay');
-            const prevMonth = monthSel.value;
-            const prevDay = daySel.value;
-            monthSel.innerHTML = "";
-            const lunarYear = LunarYear.fromYear(year);
-            const leapMonth = lunarYear.getLeapMonth();
-            const mNames = ["","正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","臘月"];
-            for(let m=1; m<=12; m++) {
-                monthSel.add(new Option(mNames[m], m));
-                if(m === leapMonth) monthSel.add(new Option("閏" + mNames[m], -m));
+            // 1. 抓取薪資明細表資料
+            let salaryTable = document.getElementById("salaryTable");
+            // 複製一份表格來移除「操作」欄位以便匯出
+            let clonedSalaryTable = salaryTable.cloneNode(true);
+            for (let row of clonedSalaryTable.rows) {
+                row.deleteCell(-1); // 刪除最後一欄（操作按鈕）
             }
-            monthSel.value = (prevMonth && [...monthSel.options].some(o => o.value == prevMonth)) ? prevMonth : 1;
-            const currentMonth = parseInt(monthSel.value);
-            daySel.innerHTML = "";
-            const monthObj = LunarMonth.fromYm(year, currentMonth);
-            const maxDays = monthObj ? monthObj.getDayCount() : 30;
-            const tradDNames = ["","初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
-            for(let d=1; d<=maxDays; d++) daySel.add(new Option(tradDNames[d], d));
-            daySel.value = (prevDay && prevDay <= maxDays) ? prevDay : 1;
-            onLunarInputChange();
-            if(callback) callback();
-        }
+            let ws1 = XLSX.utils.table_to_sheet(clonedSalaryTable);
+            XLSX.utils.book_append_sheet(wb, ws1, "薪資計算明細表");
 
-        function onSolarInputChange() {
-            const y = parseInt(document.getElementById('mainSolarYear').value);
-            const m = parseInt(document.getElementById('mainSolarMonth').value);
-            const d = parseInt(document.getElementById('mainSolarDay').value);
-            displayQueryRes(Solar.fromYmd(y, m, d));
-        }
+            // 2. 抓取會計傳票資料
+            let journalTable = document.getElementById("journalTable");
+            let ws2 = XLSX.utils.table_to_sheet(journalTable);
+            XLSX.utils.book_append_sheet(wb, ws2, "會計傳票");
 
-        function onLunarInputChange() {
-            const y = parseInt(document.getElementById('inputLunarYear').value);
-            const m = parseInt(document.getElementById('inputLunarMonth').value);
-            const d = parseInt(document.getElementById('inputLunarDay').value);
-            try { displayQueryRes(Lunar.fromYmd(y, m, d).getSolar()); } catch(e) {}
-        }
-
-        function displayQueryRes(solar) {
-            const lunar = solar.getLunar();
-            const sx = toTraditional(lunar.getYearShengXiao());
-            document.getElementById('resSolarDisplay').innerText = `西元 ${solar.getYear()} (${solar.getYear()-1911}) 年 ${solar.getMonth()} 月 ${solar.getDay()} 日`;
-            document.getElementById('resLunarDisplay').innerText = `${lunar.getYearInGanZhi()}年 ${toTraditional(lunar.getMonthInChinese())}月 ${lunar.getDayInChinese()}`;
-            document.getElementById('resWeekText').innerText = `星期${solar.getWeekInChinese()}`;
-            document.getElementById('resZodiacTag').innerHTML = `<span class="zodiac-icon">${ZODIAC_ICONS[sx] || ""}</span> 生肖屬${sx}`;
-        }
-
-        function updateCeremony() {
-            const y = parseInt(document.getElementById('deathYear').value);
-            const m = parseInt(document.getElementById('deathMonth').value);
-            const d = parseInt(document.getElementById('deathDay').value);
-            const deathDate = new Date(y, m-1, d);
-            const fmt = (date) => {
-                const s = Solar.fromYmd(date.getFullYear(), date.getMonth()+1, date.getDate());
-                return `${s.getYear()>1911?s.getYear()-1911:s.getYear()}年 ${s.getMonth()}/${s.getDay()} (${s.getWeekInChinese()})`;
-            };
-            const c7 = new Date(deathDate); c7.setDate(deathDate.getDate()+6);
-            const c100 = new Date(deathDate); c100.setDate(deathDate.getDate()+99);
-            const ann = new Date(deathDate); ann.setFullYear(deathDate.getFullYear()+1);
-            document.getElementById('c7').innerText = fmt(c7);
-            document.getElementById('c100').innerText = fmt(c100);
-            document.getElementById('cAnn').innerText = fmt(ann);
-        }
-
-        function updateTower() {
-            const y = parseInt(document.getElementById('bornYear').value);
-            const m = parseInt(document.getElementById('bornMonth').value);
-            const d = parseInt(document.getElementById('bornDay').value);
-            const solarObj = Solar.fromYmd(y, m, d);
-            const bL = solarObj.getLunar();
-            const sx = toTraditional(bL.getYearShengXiao());
-            
-            document.getElementById('sxDisplay').classList.remove('hidden');
-            document.getElementById('towerPlaceholder').classList.add('hidden');
-            document.getElementById('tSX').innerText = (ZODIAC_ICONS[sx] || "") + sx;
-            
-            const elKey = ELEMENTS[sx] || "earth";
-            const elInfo = ELEMENT_DATA[elKey];
-            document.getElementById('tElTagText').innerText = elInfo.name + "命";
-            document.getElementById('tElTag').className = `mt-3 w-16 h-1 rounded-full el-${elKey}`;
-            
-            const towerData = ZODIAC_DIRECTIONS[sx] || { best: "", smallLucky: "", lucky: "", bad: "" };
-            const currentYear = new Date().getFullYear();
-            const yearBadDir = ["S", "E", "N", "W"][(currentYear - 2020) % 4];
-            const dirMap = { "N": "北方", "S": "南方", "E": "東方", "W": "西方" };
-            
-            document.getElementById('yearLabel').innerText = currentYear + " (民國" + (currentYear-1911) + ") ";
-            document.getElementById('currentYearBad').innerText = dirMap[yearBadDir];
-
-            const listEl = document.getElementById('dirList');
-            listEl.innerHTML = ""; 
-            MAIN_DIRS.forEach(dir => {
-                let sClass = "dir-normal", sLabel = "吉";
-                if (dir.id === towerData.best) { sClass = "dir-best"; sLabel = "大吉"; }
-                else if (dir.id === towerData.smallLucky) { sClass = "dir-small-lucky"; sLabel = "小吉"; }
-                else if (dir.id === towerData.lucky) { sClass = "dir-lucky"; sLabel = "吉"; }
-                else if (dir.id === towerData.bad) { sClass = "dir-bad"; sLabel = "本命煞"; }
-                let yearTag = dir.id === yearBadDir ? "<span class='text-[8px] bg-pink-600 text-white px-1 rounded ml-1'>年煞</span>" : "";
-                const item = document.createElement('div');
-                item.className = `direction-item ${sClass}`;
-                item.innerHTML = `<span class="text-xs font-bold">${dir.name}</span><span class="flex items-center">${yearTag}<span class="status-tag ml-2">${sLabel}</span></span>`;
-                listEl.appendChild(item);
-            });
-
-            const detailEl = document.getElementById('elementDetail');
-            detailEl.innerHTML = `
-                <div class="info-block mb-2">
-                    <div class="flex items-center mb-2">
-                        <span class="px-3 py-0.5 rounded-full text-[10px] font-bold el-${elKey}">${elInfo.name}行特質</span>
-                    </div>
-                    <div class="space-y-1.5">
-                        <div class="flex"><span class="info-label">● 代表色系</span><span class="info-value">${elInfo.color}</span></div>
-                        <div class="flex"><span class="info-label">● 建議方位</span><span class="info-value">${elInfo.directions}</span></div>
-                    </div>
-                </div>
-                <div class="p-3 bg-stone-50 rounded-lg border-l-4 border-stone-300 italic text-[11px] text-stone-600 leading-relaxed">
-                    "${elInfo.desc}"
-                </div>
-            `;
-
-            const dayGanZhi = bL.getDayInGanZhi();
-            const voidList = getDayVoid(dayGanZhi);
-            const voidDetailEl = document.getElementById('voidDetail');
-            voidDetailEl.innerHTML = `
-                <div class="void-block">
-                    <div class="flex items-center mb-2">
-                        <span class="void-badge">日柱空亡</span>
-                        <span class="text-[11px] font-bold text-rose-900">${dayGanZhi}日出生</span>
-                    </div>
-                    <div class="text-[10px] text-rose-700 leading-relaxed">
-                        本命空亡方位：<span class="font-bold border-b border-rose-300 mx-1">${voidList.join('、')}</span>
-                        <p class="mt-1 opacity-80">※ 擇位時可避開上述地支對應之方位，以求圓滿。</p>
-                    </div>
-                </div>
-            `;
-        }
-
-        function getDayVoid(gz) {
-            const list = ["甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉","甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未","甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳","甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯","甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑","甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"];
-            const idx = list.indexOf(gz);
-            if(idx === -1) return ["未知"];
-            if(idx < 10) return ["戌(西北)","亥(西北)"];
-            if(idx < 20) return ["申(西南)","酉(正西)"];
-            if(idx < 30) return ["午(正南)","未(西南)"];
-            if(idx < 40) return ["辰(東南)","巳(東南)"];
-            if(idx < 50) return ["寅(東北)","卯(正東)"];
-            return ["子(正北)","丑(東北)"];
-        }
-
-        function updateHistory() {
-            const y = parseInt(document.getElementById('histYear').value || 1890);
-            const eraTxt = (y > 1911) ? `中華民國 ${y-1911} 年` : (y >= 1875 ? `清 光緒 ${y-1874} 年` : (y >= 1862 ? `清 同治 ${y-1861} 年` : `西元 ${y} 年`));
-            document.getElementById('histEra').innerText = eraTxt;
-            document.getElementById('histGanzhi').innerText = Lunar.fromYmd(y, 1, 1).getYearInGanZhi() + "年";
-            const m = document.getElementById('histMonth').options[document.getElementById('histMonth').selectedIndex]?.text || "正月";
-            const d = document.getElementById('histDay').options[document.getElementById('histDay').selectedIndex]?.text || "初一";
-            document.getElementById('histFull').innerText = `${eraTxt} ${m} ${d}`;
-        }
-
-        async function askAI() {
-            const p = document.getElementById('aiPrompt').value;
-            const res = document.getElementById('aiRes');
-            if(!p) return;
-            res.classList.remove('hidden'); res.innerText = "正在諮詢專家中...";
-            try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] })
-                });
-                const data = await response.json();
-                res.innerText = data.candidates?.[0]?.content?.parts?.[0]?.text || "暫時無法獲取回應。";
-            } catch(e) { res.innerText = "連線失敗。"; }
+            // 3. 匯出檔案
+            let fileName = "人資會計結算表_" + new Date().toISOString().slice(0, 7).replace("-", "") + ".xlsx";
+            XLSX.writeFile(wb, fileName);
         }
     </script>
 </body>
